@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LU Anywhere — Zoom Charades</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --navy: #0D2240;
+  --navy2: #1A3358;
+  --teal: #2BAE96;
+  --teal-lt: #d0f5ef;
+  --violet: #6B4FBB;
+  --orange: #F5A623;
+  --red: #E84040;
+  --green: #22C55E;
+  --white: #FFFFFF;
+  --grey: #8C96A8;
+  --card-bg: #162E50;
+  --border: rgba(255,255,255,0.08);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--navy);
+  color: var(--white);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+/* HEADER */
+.game-header {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  background: rgba(13,34,64,0.96);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 100;
+}
+.logo { display: flex; align-items: center; gap: 10px; }
+.logo-icon {
+  width: 32px; height: 32px;
+  background: var(--teal);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Syne', sans-serif;
+  font-weight: 800; font-size: 14px;
+  color: var(--navy);
+}
+.logo-text { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; }
+.logo-text span { color: var(--teal); }
+.header-tag {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--grey);
+}
+
+/* SCREENS */
+.screen { display: none; width: 100%; max-width: 780px; margin-top: 70px; }
+.screen.active { display: block; }
+
+/* SETUP SCREEN */
+.setup-hero {
+  text-align: center;
+  padding: 48px 0 40px;
+}
+.setup-hero h1 {
+  font-family: 'Syne', sans-serif;
+  font-size: 48px;
+  font-weight: 800;
+  line-height: 1.1;
+  margin-bottom: 12px;
+}
+.setup-hero h1 span { color: var(--teal); }
+.setup-hero p {
+  color: var(--grey);
+  font-size: 16px;
+  max-width: 480px;
+  margin: 0 auto;
+  line-height: 1.6;
+}
+
+.rules-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 32px;
+}
+.rule-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px 18px;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.rule-icon { font-size: 22px; flex-shrink: 0; margin-top: 2px; }
+.rule-title { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+.rule-body { font-size: 12px; color: var(--grey); line-height: 1.5; }
+
+.teams-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+.team-input-wrap { position: relative; }
+.team-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--grey);
+  margin-bottom: 8px;
+}
+.team-input {
+  width: 100%;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 16px;
+  color: var(--white);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.team-input:focus { border-color: var(--teal); }
+.team-input::placeholder { color: rgba(255,255,255,0.25); font-weight: 400; }
+
+.btn-start {
+  width: 100%;
+  background: var(--teal);
+  color: var(--navy);
+  border: none;
+  border-radius: 12px;
+  padding: 16px;
+  font-family: 'Syne', sans-serif;
+  font-size: 18px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+  letter-spacing: 0.02em;
+}
+.btn-start:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(43,174,150,0.35);
+}
+
+/* GAME SCREEN */
+.score-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.score-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px 20px;
+  text-align: center;
+  transition: border-color 0.3s;
+  position: relative;
+  overflow: hidden;
+}
+.score-card.acting {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 1px var(--teal) inset;
+}
+.score-card.acting::before {
+  content: 'ACTING NOW';
+  position: absolute;
+  top: 8px; left: 50%;
+  transform: translateX(-50%);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  color: var(--teal);
+}
+.score-name { font-size: 13px; color: var(--grey); margin-top: 6px; }
+.score-val {
+  font-family: 'Syne', sans-serif;
+  font-size: 40px;
+  font-weight: 800;
+  margin-top: 4px;
+}
+
+/* PROGRESS PIPS */
+.pips-row {
+  display: flex;
+  gap: 5px;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+.pip {
+  height: 4px;
+  border-radius: 2px;
+  flex: 1;
+  background: rgba(255,255,255,0.1);
+  transition: background 0.3s;
+}
+.pip.active { background: var(--teal); }
+.pip.correct { background: var(--green); }
+.pip.skip { background: rgba(255,255,255,0.2); }
+
+/* MAIN CARD */
+.card-area {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 36px 32px;
+  text-align: center;
+  margin-bottom: 16px;
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+.card-turn-tag {
+  position: absolute;
+  top: 16px; right: 16px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 20px;
+  padding: 4px 10px;
+  font-size: 11px;
+  color: var(--grey);
+  font-weight: 600;
+}
+.card-num {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--grey);
+  margin-bottom: 16px;
+}
+.card-word {
+  font-family: 'Syne', sans-serif;
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 1.15;
+  margin-bottom: 14px;
+  color: var(--white);
+}
+.card-hint {
+  font-size: 14px;
+  color: var(--grey);
+  line-height: 1.6;
+  max-width: 440px;
+  font-style: italic;
+}
+.card-covered {
+  font-size: 15px;
+  color: rgba(255,255,255,0.35);
+}
+
+/* TIMER */
+.timer-wrap {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.timer-bar-track {
+  flex: 1;
+  height: 8px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.timer-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  background: var(--teal);
+  transition: width 1s linear, background 0.3s;
+}
+.timer-bar-fill.warn { background: var(--orange); }
+.timer-bar-fill.danger { background: var(--red); }
+.timer-num {
+  font-family: 'Syne', sans-serif;
+  font-size: 22px;
+  font-weight: 800;
+  min-width: 40px;
+  text-align: right;
+  transition: color 0.3s;
+}
+.timer-num.warn { color: var(--orange); }
+.timer-num.danger { color: var(--red); }
+
+/* BUTTONS */
+.btn-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.btn {
+  border: none;
+  border-radius: 12px;
+  padding: 14px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.15s, opacity 0.15s;
+}
+.btn:hover:not(:disabled) { transform: translateY(-1px); opacity: 0.9; }
+.btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.btn-correct { background: var(--green); color: #fff; }
+.btn-skip { background: rgba(255,255,255,0.08); color: var(--white); }
+.btn-reveal { background: var(--teal); color: var(--navy); grid-column: span 2; font-family: 'Syne', sans-serif; font-weight: 800; font-size: 16px; }
+.btn-single { grid-column: span 2; }
+
+/* DEBRIEF */
+.debrief-banner {
+  background: rgba(43,174,150,0.12);
+  border: 1px solid rgba(43,174,150,0.3);
+  border-radius: 14px;
+  padding: 16px 20px;
+  margin-bottom: 16px;
+  display: none;
+}
+.debrief-banner.show { display: block; }
+.debrief-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--teal);
+  margin-bottom: 6px;
+}
+.debrief-q { font-size: 14px; line-height: 1.6; color: rgba(255,255,255,0.85); }
+
+/* END SCREEN */
+.end-screen {
+  text-align: center;
+  padding: 48px 20px;
+}
+.trophy { font-size: 72px; margin-bottom: 20px; }
+.end-screen h2 {
+  font-family: 'Syne', sans-serif;
+  font-size: 36px;
+  font-weight: 800;
+  margin-bottom: 8px;
+}
+.end-screen h2 span { color: var(--teal); }
+.winner-tag {
+  font-size: 14px;
+  color: var(--grey);
+  margin-bottom: 32px;
+}
+.final-scores {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  max-width: 420px;
+  margin: 0 auto 32px;
+}
+.final-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+}
+.final-card.winner {
+  border-color: var(--teal);
+  background: rgba(43,174,150,0.08);
+}
+.final-card-name { font-size: 13px; color: var(--grey); margin-bottom: 6px; }
+.final-card-score {
+  font-family: 'Syne', sans-serif;
+  font-size: 48px;
+  font-weight: 800;
+}
+.final-card.winner .final-card-score { color: var(--teal); }
+.btn-restart {
+  background: var(--teal);
+  color: var(--navy);
+  border: none;
+  border-radius: 12px;
+  padding: 14px 40px;
+  font-family: 'Syne', sans-serif;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.btn-restart:hover { transform: translateY(-2px); }
+
+/* FLASH OVERLAY */
+.flash {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+  z-index: 200;
+}
+.flash.green { background: rgba(34,197,94,0.12); }
+.flash.red { background: rgba(232,64,64,0.12); }
+.flash.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="flash" id="flash"></div>
+
+<header class="game-header">
+  <div class="logo">
+    <div class="logo-icon">LU</div>
+    <div class="logo-text">Anywhere <span>Charades</span></div>
+  </div>
+  <div class="header-tag">SE Team Game</div>
+</header>
+
+<!-- SETUP SCREEN -->
+<div class="screen active" id="screen-setup">
+  <div class="setup-hero">
+    <h1>LU Anywhere<br><span>Charades</span></h1>
+    <p>One SE acts out a LearnUpon Anywhere strength — no words, no sounds. The team guesses. First correct guess wins the points.</p>
+  </div>
+
+  <div class="rules-grid">
+    <div class="rule-card">
+      <div class="rule-icon">🎭</div>
+      <div>
+        <div class="rule-title">Act it out</div>
+        <div class="rule-body">No words, no sounds. Use your hands, face, and environment. Camera on.</div>
+      </div>
+    </div>
+    <div class="rule-card">
+      <div class="rule-icon">⏱️</div>
+      <div>
+        <div class="rule-title">60 seconds per card</div>
+        <div class="rule-body">Teams alternate. Facilitator clicks Correct or Skip. Timer runs automatically.</div>
+      </div>
+    </div>
+    <div class="rule-card">
+      <div class="rule-icon">✅</div>
+      <div>
+        <div class="rule-title">3 points for correct</div>
+        <div class="rule-body">First teammate to type the right answer in chat wins 3 points for the team.</div>
+      </div>
+    </div>
+    <div class="rule-card">
+      <div class="rule-icon">💬</div>
+      <div>
+        <div class="rule-title">Debrief after each</div>
+        <div class="rule-body">After every card a question drops — connect the strength to a real prospect conversation.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="teams-row">
+    <div class="team-input-wrap">
+      <label class="team-label">Team A name</label>
+      <input class="team-input" id="team-a-input" placeholder="e.g. The Closers" maxlength="20">
+    </div>
+    <div class="team-input-wrap">
+      <label class="team-label">Team B name</label>
+      <input class="team-input" id="team-b-input" placeholder="e.g. Demo Kings" maxlength="20">
+    </div>
+  </div>
+
+  <button class="btn-start" onclick="startGame()">Start Game →</button>
+</div>
+
+<!-- GAME SCREEN -->
+<div class="screen" id="screen-game">
+  <div class="score-row">
+    <div class="score-card" id="score-a">
+      <div class="score-val" id="score-a-val">0</div>
+      <div class="score-name" id="score-a-name">Team A</div>
+    </div>
+    <div class="score-card" id="score-b">
+      <div class="score-val" id="score-b-val">0</div>
+      <div class="score-name" id="score-b-name">Team B</div>
+    </div>
+  </div>
+
+  <div class="pips-row" id="pips-row"></div>
+
+  <div class="card-area" id="card-area">
+    <div class="card-turn-tag" id="card-turn-tag"></div>
+    <div class="card-num" id="card-num"></div>
+    <div id="card-inner">
+      <div class="card-covered">Hit "Reveal Card" when the acting SE is ready</div>
+    </div>
+  </div>
+
+  <div class="timer-wrap" id="timer-wrap" style="display:none">
+    <div class="timer-bar-track">
+      <div class="timer-bar-fill" id="timer-bar"></div>
+    </div>
+    <div class="timer-num" id="timer-num">60</div>
+  </div>
+
+  <div class="debrief-banner" id="debrief-banner">
+    <div class="debrief-label">💡 Debrief — ask the group</div>
+    <div class="debrief-q" id="debrief-q"></div>
+  </div>
+
+  <div class="btn-row" id="action-btns">
+    <button class="btn btn-reveal btn-single" id="btn-reveal" onclick="revealCard()">Reveal Card</button>
+  </div>
+</div>
+
+<!-- END SCREEN -->
+<div class="screen" id="screen-end">
+  <div class="end-screen">
+    <div class="trophy">🏆</div>
+    <h2 id="end-title">Game Over!</h2>
+    <div class="winner-tag" id="end-subtitle"></div>
+    <div class="final-scores">
+      <div class="final-card" id="final-a">
+        <div class="final-card-name" id="final-a-name">Team A</div>
+        <div class="final-card-score" id="final-a-score">0</div>
+      </div>
+      <div class="final-card" id="final-b">
+        <div class="final-card-name" id="final-b-name">Team B</div>
+        <div class="final-card-score" id="final-b-score">0</div>
+      </div>
+    </div>
+    <button class="btn-restart" onclick="resetGame()">Play Again</button>
+  </div>
+</div>
+
+<script>
+const CARDS = [
+  {
+    word: "Embed Training Anywhere",
+    hint: "Drop a course into ANY website or app — like a YouTube video appearing inside a page",
+    debrief: "How would you describe this to a prospect who keeps saying 'our learners won't log into another system'?"
+  },
+  {
+    word: "Zero Login Friction",
+    hint: "Learner is already in their tool. They click. Course opens. No username. No password. No new tab.",
+    debrief: "What's the friction point this removes? What does the learner experience look like before vs after Anywhere?"
+  },
+  {
+    word: "Grab & Go Embed Code",
+    hint: "No developer needed. LearnUpon generates a code snippet — you copy it, paste it. Live in hours.",
+    debrief: "Which type of prospect is Grab & Go perfect for? What question do you ask in discovery to know it's the right fit?"
+  },
+  {
+    word: "Embedded in Salesforce",
+    hint: "Sales rep opens a deal. The onboarding course is right there inside the CRM. They never leave Salesforce.",
+    debrief: "Name one real industry where this use case would win a deal. What's the business outcome you'd lead with?"
+  },
+  {
+    word: "SSO — One Tap Login",
+    hint: "Learner already authenticated through their company's identity provider. One key opens every door.",
+    debrief: "A prospect's IT team asks about authentication. Walk us through the Anywhere SSO options in one minute."
+  },
+  {
+    word: "Customer Onboarding Portal",
+    hint: "Your customer signs up. They land on a branded portal. Training is built in — not a separate system.",
+    debrief: "What questions do you ask in discovery to uncover if a prospect has a customer onboarding problem?"
+  },
+  {
+    word: "Partner Enablement",
+    hint: "Resellers, channel partners, franchisees — all getting trained inside the tools they already use.",
+    debrief: "What industries are most likely to have large partner networks that need training at scale?"
+  },
+  {
+    word: "Real-Time Completion Reporting",
+    hint: "Manager opens their dashboard. Instantly sees who finished what, when, and how long it took. No waiting.",
+    debrief: "Why does real-time reporting matter more for Anywhere deployments than traditional LMS use cases?"
+  },
+  {
+    word: "Mobile-First Experience",
+    hint: "Phone. One finger. No app download. Full course in a mobile browser. Works on the go.",
+    debrief: "What kinds of learner roles or industries make mobile-first a genuine selling point rather than a nice-to-have?"
+  },
+  {
+    word: "Included in the Platform",
+    hint: "No extra line on the invoice. No add-on fee. Already inside what they're buying.",
+    debrief: "How do you use this in a competitive deal where the other vendor charges separately for their embed feature?"
+  },
+  {
+    word: "White-Label Experience",
+    hint: "Customer sees the client's logo, their colours, their brand. LearnUpon is invisible under the hood.",
+    debrief: "When does white-labelling actually matter to a buyer? What role or title typically cares most about this?"
+  },
+  {
+    word: "Works Inside Any iframe Tool",
+    hint: "If it can hold an iframe, Anywhere fits. Slack. Intranets. Portals. SharePoint. Literally anywhere.",
+    debrief: "A prospect's developer asks 'what are the technical requirements?' — what do you tell them in under 60 seconds?"
+  }
+];
+
+const TIMER_SEC = 60;
+let state = {
+  teams: ['Team A', 'Team B'],
+  scores: [0, 0],
+  deck: [],
+  current: 0,
+  results: [],
+  roundTeam: 0,
+  timerVal: TIMER_SEC,
+  timerRunning: false,
+  timerInterval: null,
+  phase: 'setup',
+  revealed: false,
+  debriefShown: false
+};
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function startGame() {
+  state.teams[0] = document.getElementById('team-a-input').value.trim() || 'Team A';
+  state.teams[1] = document.getElementById('team-b-input').value.trim() || 'Team B';
+  state.deck = shuffle(CARDS);
+  state.current = 0;
+  state.results = [];
+  state.scores = [0, 0];
+  state.roundTeam = 0;
+  state.phase = 'game';
+  showScreen('screen-game');
+  renderGameSetup();
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function renderGameSetup() {
+  document.getElementById('score-a-name').textContent = state.teams[0];
+  document.getElementById('score-b-name').textContent = state.teams[1];
+  renderScores();
+  renderPips();
+  renderCard();
+}
+
+function renderScores() {
+  document.getElementById('score-a-val').textContent = state.scores[0];
+  document.getElementById('score-b-val').textContent = state.scores[1];
+  document.getElementById('score-a').classList.toggle('acting', state.roundTeam === 0);
+  document.getElementById('score-b').classList.toggle('acting', state.roundTeam === 1);
+}
+
+function renderPips() {
+  const row = document.getElementById('pips-row');
+  row.innerHTML = state.deck.map((_, i) => {
+    let cls = 'pip';
+    if (i < state.current) {
+      cls += state.results[i] ? ' correct' : ' skip';
+    } else if (i === state.current) {
+      cls += ' active';
+    }
+    return `<div class="${cls}"></div>`;
+  }).join('');
+}
+
+function renderCard() {
+  const card = state.deck[state.current];
+  state.revealed = false;
+  state.debriefShown = false;
+  state.timerVal = TIMER_SEC;
+  state.timerRunning = false;
+  clearInterval(state.timerInterval);
+
+  document.getElementById('card-num').textContent = `Card ${state.current + 1} of ${state.deck.length}`;
+  document.getElementById('card-turn-tag').textContent = `${state.teams[state.roundTeam]} acting`;
+  document.getElementById('card-inner').innerHTML = `<div class="card-covered">Hit "Reveal Card" when <strong>${state.teams[state.roundTeam]}</strong> is ready to act</div>`;
+
+  document.getElementById('timer-wrap').style.display = 'none';
+  document.getElementById('debrief-banner').classList.remove('show');
+
+  document.getElementById('action-btns').innerHTML = `
+    <button class="btn btn-reveal btn-single" id="btn-reveal" onclick="revealCard()">Reveal Card</button>
+  `;
+  renderScores();
+}
+
+function revealCard() {
+  const card = state.deck[state.current];
+  state.revealed = true;
+  document.getElementById('card-inner').innerHTML = `
+    <div class="card-word">${card.word}</div>
+    <div class="card-hint">${card.hint}</div>
+  `;
+
+  document.getElementById('timer-wrap').style.display = 'flex';
+  updateTimerUI();
+  startTimer();
+
+  document.getElementById('action-btns').innerHTML = `
+    <button class="btn btn-correct" onclick="markResult(true)">✓ Correct</button>
+    <button class="btn btn-skip" onclick="markResult(false)">Skip →</button>
+  `;
+}
+
+function startTimer() {
+  state.timerRunning = true;
+  state.timerInterval = setInterval(() => {
+    state.timerVal--;
+    updateTimerUI();
+    if (state.timerVal <= 0) {
+      clearInterval(state.timerInterval);
+      state.timerRunning = false;
+      markResult(false);
+    }
+  }, 1000);
+}
+
+function updateTimerUI() {
+  const pct = (state.timerVal / TIMER_SEC) * 100;
+  const bar = document.getElementById('timer-bar');
+  const num = document.getElementById('timer-num');
+  bar.style.width = pct + '%';
+  const warn = state.timerVal <= 20;
+  const danger = state.timerVal <= 10;
+  bar.className = 'timer-bar-fill' + (danger ? ' danger' : warn ? ' warn' : '');
+  num.className = 'timer-num' + (danger ? ' danger' : warn ? ' warn' : '');
+  num.textContent = state.timerVal;
+}
+
+function markResult(correct) {
+  clearInterval(state.timerInterval);
+  state.timerRunning = false;
+
+  if (correct) {
+    state.scores[state.roundTeam] += 3;
+    flashScreen('green');
+  } else {
+    flashScreen('red');
+  }
+
+  state.results[state.current] = correct;
+  renderScores();
+  renderPips();
+  showDebrief();
+}
+
+function flashScreen(color) {
+  const el = document.getElementById('flash');
+  el.className = `flash ${color} show`;
+  setTimeout(() => el.classList.remove('show'), 400);
+}
+
+function showDebrief() {
+  const card = state.deck[state.current];
+  state.debriefShown = true;
+  document.getElementById('debrief-q').textContent = card.debrief;
+  document.getElementById('debrief-banner').classList.add('show');
+
+  document.getElementById('action-btns').innerHTML = `
+    <button class="btn btn-reveal btn-single" style="background:var(--violet);color:#fff;font-family:'Syne',sans-serif;font-weight:800" onclick="nextCard()">Next Card →</button>
+  `;
+}
+
+function nextCard() {
+  state.roundTeam = 1 - state.roundTeam;
+  state.current++;
+  if (state.current >= state.deck.length) {
+    endGame();
+    return;
+  }
+  document.getElementById('debrief-banner').classList.remove('show');
+  renderCard();
+}
+
+function endGame() {
+  showScreen('screen-end');
+  const [a, b] = state.scores;
+  const [na, nb] = state.teams;
+
+  document.getElementById('final-a-name').textContent = na;
+  document.getElementById('final-b-name').textContent = nb;
+  document.getElementById('final-a-score').textContent = a;
+  document.getElementById('final-b-score').textContent = b;
+
+  let title, subtitle;
+  if (a > b) {
+    title = `${na} Win!`;
+    subtitle = `${a} – ${b} · Well played`;
+    document.getElementById('final-a').classList.add('winner');
+  } else if (b > a) {
+    title = `${nb} Win!`;
+    subtitle = `${b} – ${a} · Well played`;
+    document.getElementById('final-b').classList.add('winner');
+  } else {
+    title = `It's a Draw!`;
+    subtitle = `${a} – ${b} · Too close to call`;
+  }
+  document.getElementById('end-title').innerHTML = title.replace(/(Win!|Draw!)/, '<span>$1</span>');
+  document.getElementById('end-subtitle').textContent = subtitle;
+}
+
+function resetGame() {
+  document.getElementById('final-a').classList.remove('winner');
+  document.getElementById('final-b').classList.remove('winner');
+  showScreen('screen-setup');
+}
+</script>
+</body>
+</html>
